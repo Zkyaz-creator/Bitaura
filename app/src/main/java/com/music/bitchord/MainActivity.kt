@@ -375,6 +375,7 @@ import com.music.bitchord.ui.onboarding.OnboardingScreen
 import com.music.bitchord.ui.replay.ReplayScreen
 import com.music.bitchord.ui.replay.cards
 import com.music.bitchord.ui.replay.ReplayShareSheet
+import com.music.bitchord.ui.poster.SongPosterSheet
 import com.music.bitchord.ui.replay.ReplayStories
 import com.music.bitchord.ui.replay.ReplayStoryPage
 import com.music.bitchord.ui.replay.rememberReplayState
@@ -717,6 +718,10 @@ private fun BitChordApp(
     var showSpotifyLogin by remember { mutableStateOf(false) }
     var discordDialog by remember { mutableStateOf<DiscordDialog?>(null) }
     var songActions by remember { mutableStateOf<Song?>(null) }
+    // The song poster maker: the song its menu was opened on, and the list that
+    // menu belonged to, which is where the other four are picked from.
+    var posterSong by remember { mutableStateOf<Song?>(null) }
+    var posterCandidates by remember { mutableStateOf<List<Song>>(emptyList()) }
     var showLyricsOffset by remember { mutableStateOf(false) }
     /**
      * Whether the track menu that is up was opened from the player.
@@ -4848,6 +4853,15 @@ private fun BitChordApp(
                 // drops it for a local file via `isOffline`, this catches
                 // the rest.
                 onShare = share.takeIf { song.videoId.isNotBlank() },
+                onCreatePoster = {
+                    posterCandidates = if (fromPlayer) {
+                        player.queue
+                    } else {
+                        (detail?.songs as? UiState.Success)?.data.orEmpty()
+                    }
+                    posterSong = song
+                    songActions = null
+                },
                 onCopyLog = if (fromPlayer && !fromQueue) {
                     {
                         songActions = null
@@ -5113,6 +5127,21 @@ private fun BitChordApp(
                         onDismiss = { showReplayShare = false },
                     )
                 }
+            }
+        }
+
+        // ---- Song poster ----
+        posterSong?.let { start ->
+            ModalBottomSheet(
+                onDismissRequest = { posterSong = null },
+                sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+                containerColor = MaterialTheme.colorScheme.background,
+            ) {
+                SongPosterSheet(
+                    candidates = posterCandidates,
+                    initial = start,
+                    onDismiss = { posterSong = null },
+                )
             }
         }
 
