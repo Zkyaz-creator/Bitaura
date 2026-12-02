@@ -187,6 +187,10 @@ fun SongActionsMenu(
     resolvingLinks: Boolean = false,
     /** Queue rows already belong to the queue, so hide its insertion actions. */
     fromQueue: Boolean = false,
+    /**
+     * Opens the song poster maker, starting from this track. Null hides the row.
+     */
+    onCreatePoster: (() -> Unit)? = null,
 ) {
     var showingSongInfo by remember(song.videoId) { mutableStateOf(false) }
     var pickingSleepTimer by remember { mutableStateOf(false) }
@@ -323,6 +327,15 @@ fun SongActionsMenu(
             accent = palette.accent,
             onClick = onStartRadio,
         )
+        onCreatePoster?.let {
+            ActionRow(
+                icon = SfIcons.Apps,
+                label = stringResource(R.string.poster_create),
+                accent = palette.accent,
+                description = stringResource(R.string.poster_create_hint),
+                onClick = it,
+            )
+        }
         if (!fromQueue) {
             ActionRow(
                 icon = SfIcons.PlayNext,
